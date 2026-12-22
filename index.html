@@ -1,33 +1,59 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ApplyWise — AI Job Application Organiser</title>
-<style>body{font-family:Arial,sans-serif;background:#f6f3ef;color:#222;margin:0;padding:24px}main{max-width:900px;margin:auto}h1{margin-bottom:4px}.sub{color:#666}textarea,input,select{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}button{background:#222;color:#fff;border:0;padding:11px 18px;border-radius:8px;cursor:pointer}.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0001}.urgent{border-left:6px solid #d9534f}.soon{border-left:6px solid #f0ad4e}.ok{border-left:6px solid #5cb85c}.tag{display:inline-block;background:#eee;border-radius:20px;padding:3px 10px;margin:2px;font-size:12px}label{font-size:13px;font-weight:bold}</style></head>
-<body><main><h1>ApplyWise</h1><p class="sub">Paste a job post. ApplyWise pulls out the role, closing date and skills, then organises your applications by urgency.</p>
-<div class="card"><label>Paste the full job advert</label><textarea id="post" rows="8" placeholder="Paste job advert here..."></textarea>
-<label>Company (optional, if not detected)</label><input id="company" placeholder="e.g. National Treasury">
-<button onclick="addJob()">Organise this application</button> <button onclick="clearAll()" style="background:#888">Clear all</button></div>
-<h2>Your applications, most urgent first</h2><div id="list"></div></main>
+<title>ApplyWise — AI Notes Organiser</title>
+<style>body{font-family:Arial,sans-serif;background:#f6f3ef;color:#222;margin:0;padding:24px}main{max-width:900px;margin:auto}.sub{color:#666}textarea,input{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}button{background:#222;color:#fff;border:0;padding:11px 18px;border-radius:8px;cursor:pointer}.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0001}.urgent{border-left:6px solid #d9534f}.soon{border-left:6px solid #f0ad4e}.ok{border-left:6px solid #5cb85c}.tag{display:inline-block;background:#eee;border-radius:20px;padding:3px 10px;margin:2px;font-size:12px}label{font-size:13px;font-weight:bold}.done{text-decoration:line-through;color:#888}</style></head>
+<body><main><h1>ApplyWise</h1><p class="sub">Paste messy notes, a voice-note transcript or a job advert. ApplyWise summarises it, pulls out action items with owners and due dates, and keeps everything organised in one place.</p>
+<div class="card"><label>Title for these notes</label><input id="title" placeholder="e.g. Job applications this week">
+<label>Paste your messy notes</label><textarea id="notes" rows="9" placeholder="e.g. Meeting notes... Thando must upload her CV by 8 January 2027. Remember to email the client tomorrow."></textarea>
+<button onclick="processNotes()">Summarise and organise</button>
+<button onclick="loadSample()" style="background:#555">Try a sample</button>
+<button onclick="clearAll()" style="background:#888">Clear all</button>
+<div id="result"></div></div>
+<h2>All action items, most urgent first</h2><div id="list"></div>
+<h2>Saved summaries</h2><div id="summaries"></div></main>
 <script>
-const SKILLS=["C#",".NET","SQL Server","SQL","Java","Python","JavaScript","HTML","CSS","APIs","database","AI","automation","Excel","communication","teamwork","problem-solving","systems analysis"];
-let jobs=JSON.parse(localStorage.getItem("applywise")||"null")||[
- {role:"Junior Developer",company:"The Innoverse",closing:"2027-01-08",skills:["AI","automation","problem-solving"],done:false},
- {role:"Corporate Services Intern: ICT (44/215)",company:"National Treasury",closing:"2027-01-11",skills:["C#",".NET","SQL Server"],done:false},
- {role:"Software Developer Intern",company:"AO Connect",closing:"",skills:["C#","database","APIs"],done:false}];
-function save(){localStorage.setItem("applywise",JSON.stringify(jobs))}
-function extractDate(t){const m=t.match(/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})/i);if(!m)return"";const months={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};const d=new Date(+m[3],months[m[2].toLowerCase()],+m[1]);return d.toISOString().slice(0,10)}
-function extractRole(t){const lines=t.split("\n").map(x=>x.trim()).filter(Boolean);const hit=lines.find(l=>/(intern|developer|analyst|administrator|graduate)/i.test(l)&&l.length<80);return hit||"Untitled role"}
-function addJob(){const t=document.getElementById("post").value;if(!t.trim()){alert("Paste a job advert first");return}
- const skills=SKILLS.filter(s=>t.toLowerCase().includes(s.toLowerCase()));
- jobs.push({role:extractRole(t),company:document.getElementById("company").value||"Company not specified",closing:extractDate(t),skills:skills,done:false});
- save();render();document.getElementById("post").value="";document.getElementById("company").value=""}
+let items=JSON.parse(localStorage.getItem("applywise_items")||"null");
+let summaries=JSON.parse(localStorage.getItem("applywise_summaries")||"null");
+const SAMPLES=[
+ {title:"Job applications",text:"I need to apply for The Innoverse Junior Developer role. Thandolwethu must submit the application by 8 January 2027. Remember to upload the CV as a PDF and include the 【entity-GitHub¦canonical_name=GitHub】 link. National Treasury ICT closes soon, I must apply by 11 January 2027. AO Connect has no closing date so apply this week."},
+ {title:"Tee Nailed It bookings",text:"Client wants French tips on Saturday. I must buy chrome powder before Friday. Remember to confirm the 10am appointment tomorrow. Thando to post the price list on 【entity-WhatsApp¦canonical_name=WhatsApp】 by 25 December 2026."},
+ {title:"Project planning",text:"We discussed the Kids Hub project. I need to push the code to 【entity-GitHub¦canonical_name=GitHub】 by 28 December 2026. Remember to link the 【entity-GitHub¦canonical_name=GitHub】 repo on LinkedIn. The team must test the login page before Monday."}];
+if(!items){items=[];summaries=[];SAMPLES.forEach(s=>addNote(s.title,s.text,false));save()}
+function save(){localStorage.setItem("applywise_items",JSON.stringify(items));localStorage.setItem("applywise_summaries",JSON.stringify(summaries))}
+const MONTHS={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
+function findDate(t){let m=t.match(/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})/i);
+ if(m){return new Date(+m[3],MONTHS[m[2].toLowerCase()],+m[1]).toISOString().slice(0,10)}
+ const today=new Date();const lower=t.toLowerCase();
+ if(lower.includes("tomorrow")){today.setDate(today.getDate()+1);return today.toISOString().slice(0,10)}
+ const days=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+ for(let i=0;i<7;i++){if(lower.includes(days[i])){let diff=(i-today.getDay()+7)%7;if(diff===0)diff=7;today.setDate(today.getDate()+diff);return today.toISOString().slice(0,10)}}
+ return ""}
+function findOwner(t){let m=t.match(/\b([A-Z][a-z]+)\s+(must|to|will|should|needs to)\b/);if(m&&!["Remember","The","I"].includes(m[1]))return m[1];
+ if(/\b(I|me|my)\b/.test(t))return "Me";return "Unassigned"}
+function summarise(text){const sentences=text.replace(/\s+/g," ").split(/(?<=[.!?])\s+/).filter(s=>s.length>15);
+ const scored=sentences.map(s=>({s,score:(s.match(/\b(must|need|remember|apply|submit|buy|confirm|push|test|upload|email|post|link)\b/gi)||[]).length}));
+ scored.sort((a,b)=>b.score-a.score);return scored.slice(0,2).map(x=>x.s).join(" ")}
+function extractActions(title,text){const parts=text.replace(/\n/g,". ").split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+ return parts.filter(s=>/\b(must|need to|remember to|have to|should|apply|submit|upload|buy|confirm|push|test|email|post|link|call|send|finish)\b/i.test(s))
+ .map(s=>({task:s.replace(/\.$/,""),owner:findOwner(s),due:findDate(s),source:title,done:false}))}
+function addNote(title,text,announce=true){const summary=summarise(text);const actions=extractActions(title,text);
+ summaries.unshift({title:title||"Untitled notes",summary:summary});items=items.concat(actions);
+ if(announce){document.getElementById("result").innerHTML="<div class='card ok'><b>Summary:</b> "+summary+"<br><b>"+actions.length+" action item(s) found.</b></div>"}}
+function processNotes(){const text=document.getElementById("notes").value;if(!text.trim()){alert("Paste some notes first");return}
+ addNote(document.getElementById("title").value||"Untitled notes",text);save();render();
+ document.getElementById("notes").value="";document.getElementById("title").value=""}
+let sampleIndex=0;function loadSample(){const s=SAMPLES[sampleIndex%SAMPLES.length];sampleIndex++;
+ document.getElementById("title").value=s.title;document.getElementById("notes").value=s.text}
 function daysLeft(c){if(!c)return 9999;return Math.ceil((new Date(c)-new Date(new Date().toDateString()))/86400000)}
-function toggle(i){jobs[i].done=!jobs[i].done;save();render()}
-function removeJob(i){jobs.splice(i,1);save();render()}
-function clearAll(){if(confirm("Clear all applications?")){jobs=[];save();render()}}
-function render(){jobs.sort((a,b)=>daysLeft(a.closing)-daysLeft(b.closing));
- document.getElementById("list").innerHTML=jobs.map((j,i)=>{const d=daysLeft(j.closing);const cls=j.done?"ok":d<=7?"urgent":d<=21?"soon":"ok";
- const when=j.closing?("Closes "+j.closing+" ("+(d<0?"closed":d+" days left")+")"):"No closing date found — apply soon";
- return `<div class="card ${cls}"><b>${j.role}</b> — ${j.company}<br>${when}<br>${j.skills.map(s=>`<span class="tag">${s}</span>`).join("")}<br><br>
- <label><input type="checkbox" style="width:auto" ${j.done?"checked":""} onchange="toggle(${i})"> Applied</label>
- <button onclick="removeJob(${i})" style="background:#888;padding:6px 12px">Remove</button></div>`}).join("")||"<p>No applications yet. Paste a job advert above.</p>"}
+function toggle(i){items[i].done=!items[i].done;save();render()}
+function removeItem(i){items.splice(i,1);save();render()}
+function clearAll(){if(confirm("Clear everything?")){items=[];summaries=[];save();render()}}
+function render(){items.sort((a,b)=>(a.done-b.done)||daysLeft(a.due)-daysLeft(b.due));
+ document.getElementById("list").innerHTML=items.map((j,i)=>{const d=daysLeft(j.due);const cls=j.done?"ok":d<=7?"urgent":d<=21?"soon":"ok";
+ const when=j.due?("Due "+j.due+" ("+(d<0?"overdue":d+" days left")+")"):"No due date found";
+ return `<div class="card ${cls}"><span class="${j.done?'done':''}"><b>${j.task}</b></span><br>
+ <span class="tag">Owner: ${j.owner}</span><span class="tag">${when}</span><span class="tag">From: ${j.source}</span><br><br>
+ <label><input type="checkbox" style="width:auto" ${j.done?"checked":""} onchange="toggle(${i})"> Done</label>
+ <button onclick="removeItem(${i})" style="background:#888;padding:6px 12px">Remove</button></div>`}).join("")||"<p>No action items yet.</p>";
+ document.getElementById("summaries").innerHTML=summaries.map(s=>`<div class="card"><b>${s.title}</b><br>${s.summary}</div>`).join("")}
 render();
 </script></body></html>
