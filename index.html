@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ApplyWise — AI Job Application Organiser</title>
+<style>body{font-family:Arial,sans-serif;background:#f6f3ef;color:#222;margin:0;padding:24px}main{max-width:900px;margin:auto}h1{margin-bottom:4px}.sub{color:#666}textarea,input,select{width:100%;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}button{background:#222;color:#fff;border:0;padding:11px 18px;border-radius:8px;cursor:pointer}.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0001}.urgent{border-left:6px solid #d9534f}.soon{border-left:6px solid #f0ad4e}.ok{border-left:6px solid #5cb85c}.tag{display:inline-block;background:#eee;border-radius:20px;padding:3px 10px;margin:2px;font-size:12px}label{font-size:13px;font-weight:bold}</style></head>
+<body><main><h1>ApplyWise</h1><p class="sub">Paste a job post. ApplyWise pulls out the role, closing date and skills, then organises your applications by urgency.</p>
+<div class="card"><label>Paste the full job advert</label><textarea id="post" rows="8" placeholder="Paste job advert here..."></textarea>
+<label>Company (optional, if not detected)</label><input id="company" placeholder="e.g. National Treasury">
+<button onclick="addJob()">Organise this application</button> <button onclick="clearAll()" style="background:#888">Clear all</button></div>
+<h2>Your applications, most urgent first</h2><div id="list"></div></main>
+<script>
+const SKILLS=["C#",".NET","SQL Server","SQL","Java","Python","JavaScript","HTML","CSS","APIs","database","AI","automation","Excel","communication","teamwork","problem-solving","systems analysis"];
+let jobs=JSON.parse(localStorage.getItem("applywise")||"null")||[
+ {role:"Junior Developer",company:"The Innoverse",closing:"2027-01-08",skills:["AI","automation","problem-solving"],done:false},
+ {role:"Corporate Services Intern: ICT (44/215)",company:"National Treasury",closing:"2027-01-11",skills:["C#",".NET","SQL Server"],done:false},
+ {role:"Software Developer Intern",company:"AO Connect",closing:"",skills:["C#","database","APIs"],done:false}];
+function save(){localStorage.setItem("applywise",JSON.stringify(jobs))}
+function extractDate(t){const m=t.match(/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})/i);if(!m)return"";const months={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};const d=new Date(+m[3],months[m[2].toLowerCase()],+m[1]);return d.toISOString().slice(0,10)}
+function extractRole(t){const lines=t.split("\n").map(x=>x.trim()).filter(Boolean);const hit=lines.find(l=>/(intern|developer|analyst|administrator|graduate)/i.test(l)&&l.length<80);return hit||"Untitled role"}
+function addJob(){const t=document.getElementById("post").value;if(!t.trim()){alert("Paste a job advert first");return}
+ const skills=SKILLS.filter(s=>t.toLowerCase().includes(s.toLowerCase()));
+ jobs.push({role:extractRole(t),company:document.getElementById("company").value||"Company not specified",closing:extractDate(t),skills:skills,done:false});
+ save();render();document.getElementById("post").value="";document.getElementById("company").value=""}
+function daysLeft(c){if(!c)return 9999;return Math.ceil((new Date(c)-new Date(new Date().toDateString()))/86400000)}
+function toggle(i){jobs[i].done=!jobs[i].done;save();render()}
+function removeJob(i){jobs.splice(i,1);save();render()}
+function clearAll(){if(confirm("Clear all applications?")){jobs=[];save();render()}}
+function render(){jobs.sort((a,b)=>daysLeft(a.closing)-daysLeft(b.closing));
+ document.getElementById("list").innerHTML=jobs.map((j,i)=>{const d=daysLeft(j.closing);const cls=j.done?"ok":d<=7?"urgent":d<=21?"soon":"ok";
+ const when=j.closing?("Closes "+j.closing+" ("+(d<0?"closed":d+" days left")+")"):"No closing date found — apply soon";
+ return `<div class="card ${cls}"><b>${j.role}</b> — ${j.company}<br>${when}<br>${j.skills.map(s=>`<span class="tag">${s}</span>`).join("")}<br><br>
+ <label><input type="checkbox" style="width:auto" ${j.done?"checked":""} onchange="toggle(${i})"> Applied</label>
+ <button onclick="removeJob(${i})" style="background:#888;padding:6px 12px">Remove</button></div>`}).join("")||"<p>No applications yet. Paste a job advert above.</p>"}
+render();
+</script></body></html>
