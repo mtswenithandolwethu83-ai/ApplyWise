@@ -20,9 +20,9 @@ const SAMPLES=[
 function save(){localStorage.setItem("applywise_items",JSON.stringify(items));localStorage.setItem("applywise_summaries",JSON.stringify(summaries))}
 const MONTHS={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
 function findDate(t){let m=t.match(/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})/i);
- if(m){return new Date(+m[3],MONTHS[m[2].toLowerCase()],+m[1]).toISOString().slice(0,10)}
+ if(m){return m[3]+"-"+String(MONTHS[m[2].toLowerCase()]+1).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0")}
  const today=new Date();const lower=t.toLowerCase();
- if(lower.includes("tomorrow")){today.setDate(today.getDate()+1);return today.toISOString().slice(0,10)}
+today.setDate(today.getDate()+diff);return today.toISOString().slice(0,10)}}
  const days=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
  for(let i=0;i<7;i++){if(lower.includes(days[i])){let diff=(i-today.getDay()+7)%7;if(diff===0)diff=7;today.setDate(today.getDate()+diff);return today.toISOString().slice(0,10)}}
  return ""}
