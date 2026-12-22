@@ -22,11 +22,12 @@ const MONTHS={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,
 function findDate(t){let m=t.match(/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})/i);
  if(m){return m[3]+"-"+String(MONTHS[m[2].toLowerCase()]+1).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0")}
  const today=new Date();const lower=t.toLowerCase();
-today.setDate(today.getDate()+diff);return today.toISOString().slice(0,10)}}
+ const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ if(lower.includes("tomorrow")){today.setDate(today.getDate()+1);return fmt(today)}
  const days=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
- for(let i=0;i<7;i++){if(lower.includes(days[i])){let diff=(i-today.getDay()+7)%7;if(diff===0)diff=7;today.setDate(today.getDate()+diff);return today.toISOString().slice(0,10)}}
+ for(let i=0;i<7;i++){if(lower.includes(days[i])){let diff=(i-today.getDay()+7)%7;if(diff===0)diff=7;today.setDate(today.getDate()+diff);return fmt(today)}}
  return ""}
-function findOwner(t){let m=t.match(/\b([A-Z][a-z]+)\s+(must|to|will|should|needs to)\b/);if(m&&!["Remember","The","I"].includes(m[1]))return m[1];
+ function findOwner(t){let m=t.match(/\b([A-Z][a-z]+)\s+(must|to|will|should|needs to)\b/);if(m&&!["Remember","The","I"].includes(m[1]))return m[1];
  if(/\b(I|me|my)\b/.test(t))return "Me";return "Unassigned"}
 function summarise(text){const sentences=text.replace(/\s+/g," ").split(/(?<=[.!?])\s+/).filter(s=>s.length>15);
  const scored=sentences.map(s=>({s,score:(s.match(/\b(must|need|remember|apply|submit|buy|confirm|push|test|upload|email|post|link)\b/gi)||[]).length}));
