@@ -17,7 +17,6 @@ const SAMPLES=[
  {title:"Job applications",text:"I need to apply for The Innoverse Junior Developer role. Thandolwethu must submit the application by 8 January 2027. Remember to upload the CV as a PDF and include the 【entity-GitHub¦canonical_name=GitHub】 link. National Treasury ICT closes soon, I must apply by 11 January 2027. AO Connect has no closing date so apply this week."},
  {title:"Tee Nailed It bookings",text:"Client wants French tips on Saturday. I must buy chrome powder before Friday. Remember to confirm the 10am appointment tomorrow. Thando to post the price list on 【entity-WhatsApp¦canonical_name=WhatsApp】 by 25 December 2026."},
  {title:"Project planning",text:"We discussed the Kids Hub project. I need to push the code to 【entity-GitHub¦canonical_name=GitHub】 by 28 December 2026. Remember to link the 【entity-GitHub¦canonical_name=GitHub】 repo on LinkedIn. The team must test the login page before Monday."}];
-if(!items){items=[];summaries=[];SAMPLES.forEach(s=>addNote(s.title,s.text,false));save()}
 function save(){localStorage.setItem("applywise_items",JSON.stringify(items));localStorage.setItem("applywise_summaries",JSON.stringify(summaries))}
 const MONTHS={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
 function findDate(t){let m=t.match(/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})/i);
@@ -55,5 +54,6 @@ function render(){items.sort((a,b)=>(a.done-b.done)||daysLeft(a.due)-daysLeft(b.
  <label><input type="checkbox" style="width:auto" ${j.done?"checked":""} onchange="toggle(${i})"> Done</label>
  <button onclick="removeItem(${i})" style="background:#888;padding:6px 12px">Remove</button></div>`}).join("")||"<p>No action items yet.</p>";
  document.getElementById("summaries").innerHTML=summaries.map(s=>`<div class="card"><b>${s.title}</b><br>${s.summary}</div>`).join("")}
+ if(!items){items=[];summaries=[];SAMPLES.forEach(s=>addNote(s.title,s.text,false));save()}
 render();
 </script></body></html>
